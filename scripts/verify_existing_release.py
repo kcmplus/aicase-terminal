@@ -8,13 +8,25 @@ import sys
 import zipfile
 
 
-def select_artifact(run, artifacts, repository, run_id):
+def select_artifact(run, artifacts, repository, run_id, jobs, release_tag):
     if (str(run['id']) != run_id or run['repository']['full_name'] != repository
             or run['head_repository']['full_name'] != repository
             or run['path'] != '.github/workflows/build-terminal.yml'
-            or run['event'] != 'push' or run['head_branch'] != 'main'
-            or run['status'] != 'completed' or run['conclusion'] != 'success'):
-        raise ValueError('Choose a successful main push run of Build supplier integration package.')
+            or run['event'] != 'push'
+            or run['status'] != 'completed'):
+        raise ValueError('Choose a completed push run of Build supplier integration package.')
+    main_build = run['head_branch'] == 'main' and run['conclusion'] == 'success'
+    tag_recovery = (run['head_branch'] == release_tag
+                    and re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+', release_tag)
+                    and run['conclusion'] in ('success', 'failure'))
+    if not (main_build or tag_recovery):
+        raise ValueError('Choose a successful main build or a build for this exact release tag.')
+    builds = [job for job in jobs['jobs'] if job['name'] == 'build'
+              and str(job['run_id']) == run_id and job['head_sha'] == run['head_sha']
+              and isinstance(job.get('run_attempt'), int)
+              and 1 <= job['run_attempt'] <= run['run_attempt']]
+    if len(builds) != 1 or builds[0]['status'] != 'completed' or builds[0]['conclusion'] != 'success':
+        raise ValueError('The latest build job must have completed successfully in the selected run.')
     commit = run['head_sha']
     if not re.fullmatch(r'[0-9a-f]{40}', commit):
         raise ValueError('Invalid source commit.')
@@ -57,7 +69,8 @@ def main():
         result = select_artifact(
             json.loads((temporary / 'source-run.json').read_text()),
             json.loads((temporary / 'source-artifacts.json').read_text()),
-            os.environ['GH_REPO'], os.environ['SOURCE_RUN_ID'])
+            os.environ['GH_REPO'], os.environ['SOURCE_RUN_ID'],
+            json.loads((temporary / 'source-jobs.json').read_text()), os.environ['RELEASE_TAG'])
         with open(os.environ['GITHUB_OUTPUT'], 'a') as stream:
             for key, value in result.items():
                 stream.write(f'{key}={value}\n')
