@@ -36,7 +36,7 @@ GitHub Actions 的 `Build supplier integration package` 使用 Node.js 24，分�
 - main 推送、PR 和版本号留空的手动运行：到该次运行的 Artifacts 下载集成 ZIP，保留 30 天。
 - 已有成功的 main 推送构建：Actions → Release existing build → Run workflow，选择 main，填写原 `run_id` 和新 `release_tag`。核对校验值后直接发布原 ZIP，不重复构建、不修改包内版本；Release 标签指向原提交，说明列出包内版本和来源构建。产物过期后需重新构建。
 - 网页发布：Actions → Build supplier integration package → Run workflow，选择 main，`release_version` 填新版本（如 `0.1.2`，不加 `v`）。流程自动提交版本号、打标签、测试、打包并发布 Release，无需本地运行命令。已有标签不会覆盖；构建失败可在原运行中选择 Re-run failed jobs。
-- 新 `v*` 标签：同时在 GitHub Release 的 Assets 发布该次构建的同一个集成 ZIP，发布前校验 SHA256。
+- 新 `v*` 标签：按标签生成交付包版本（无需提前把源码版本改成标签版本），同时在 GitHub Release 的 Assets 发布该次构建的同一个集成 ZIP，发布前校验 SHA256。`BUILD_INFO.json` 保留源码原版本、标签和提交号；源码版本与根目录锁文件仍必须一致。此规则不改供应商 Tauri 应用版本。
 - 不再自动上传独立首页 ZIP；旧版本附件保持不变。
 - CI 不运行 Tauri 原生打包，不需要私有核心或签名密钥。
 

@@ -7,12 +7,14 @@ import os
 import subprocess
 import zipfile
 import argparse
+from supplier_version import read_versions
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--debug', action='store_true', help='Label a package built with the on-screen debug panel')
 args = parser.parse_args()
 
 root = Path(__file__).resolve().parents[1]
+versions = read_versions(root)
 source = root / 'supplier-host'
 required = ['dist/index.html', 'src/popomo/terminal.js', 'package-lock.json',
             'src-tauri/Cargo.toml', 'src/skins/default/pages/Home.vue',
@@ -27,7 +29,7 @@ def git(*args):
 
 commit = git('rev-parse', 'HEAD')
 dirty = bool(git('status', '--porcelain'))
-version = json.loads((root / 'package.json').read_text())['version']
+version = versions['version']
 variant = 'supplier-debug' if args.debug else 'supplier-display-only'
 name = f'aicase-terminal-{variant}-{version}-{commit[:12]}{"-dirty" if dirty else ""}.zip'
 output = root / 'release' / name
@@ -53,6 +55,7 @@ for name in ['SUPPLIER_HANDOFF.md', 'CLOUD_CONNECTION.md', 'CLOUD_ORDER_FLOW.md'
     files['phonecase-diy-gy/docs/' + name] = (root / 'docs' / name).read_bytes()
 metadata = {
     'package': 'aicase-terminal-supplier', 'version': version,
+    'source_version': versions['source_version'], 'release_tag': versions['release_tag'],
     'commit': commit, 'local_changes': dirty,
     'built_at': datetime.now(timezone.utc).isoformat(),
     'kind': 'integrated-ui-and-supplier-host-entry',
@@ -81,6 +84,7 @@ if os.environ.get('GITHUB_OUTPUT'):
 if os.environ.get('GITHUB_STEP_SUMMARY'):
     with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as stream:
         stream.write(f'## Supplier integration package\n\n`{output.name}`\n\n'
+                     f"Package version: `{version}` · Source version: `{versions['source_version']}`\n\n"
                      f'SHA256: `{digest}`\n\n'
                      'Includes the POPOMO display, supplier administration UI, compiled dist and Tauri entry.\n'
                      'The supplier must provide its private core, device configuration and final installer.\n')
