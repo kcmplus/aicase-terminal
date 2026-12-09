@@ -1,5 +1,7 @@
 # POPOMO Terminal
 
+大屏选型、扫码传图、支付与开印接入见 [大屏定制与打印](docs/KIOSK_CHECKOUT.md)。
+
 后端直连联调（跳过供应商）：`npm run dev:direct`，操作说明见 [docs/DIRECT_DEBUG.md](docs/DIRECT_DEBUG.md)。
 [下载编译包 · Releases](https://github.com/kcmplus/aicase-terminal/releases) · [构建记录 · Actions](https://github.com/kcmplus/aicase-terminal/actions/workflows/build-terminal.yml)
 

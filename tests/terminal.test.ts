@@ -159,3 +159,28 @@ test('a passive terminal automatically reconnects after initialization failure',
  finally{app.dispose();}
  assert.equal(host.listeners.size,0);
 });
+
+test('print progress events during a read refresh the latest stage percentage',async()=>{
+ const host=new Host();host.data=fixture('printing');
+ const invoke=host.invoke.bind(host);
+ let percent=30,held=false,release:()=>void=()=>{};
+ host.invoke=async command=>{
+  const value=await invoke(command);
+  if(command!=='get_print_progress')return value;
+  const progress={progress:20,printing:percent};
+  if(percent===40&&!held){
+   held=true;
+   await new Promise<void>(resolve=>{release=resolve;});
+  }
+  return progress;
+ };
+ const views:View[]=[];const app=new TerminalController(host,view=>views.push(view),60000);
+ try{
+  await app.start();
+  assert.equal(views.at(-1)?.data?.stageProgress.printing,30);
+  percent=40;host.emit('order_print_progress');await until(()=>held);
+  percent=72;host.emit('order_print_progress');release();
+  await until(()=>views.at(-1)?.data?.stageProgress.printing===72);
+  assert.equal(views.at(-1)?.data?.progress,20);
+ }finally{release();app.dispose();}
+});

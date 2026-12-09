@@ -122,3 +122,95 @@ test('local mock defaults to real log orders and persists timeline while retaini
   await page.getByLabel('Mock scenario').selectOption('offline');await page.locator('[data-status-toggle]').click();await expect(page.locator('[data-device="printer"]')).toContainText('离线');
   await page.getByLabel('Mock scenario').selectOption('log');await page.locator('[data-status-toggle]').click();await expect(page.locator('[data-device="printer"]')).toContainText('等待状态通知');
 });
+
+test('print scene follows the device stages and keeps the carriage running during progress updates',async({page})=>{
+  await page.goto('/?lang=zh-CN');
+  await page.locator('[data-mock-panel] summary').click();
+  const scenario=page.getByLabel('Mock scenario');
+  const process=page.locator('.print-process');
+  const current=process.locator('[aria-current="step"]');
+  const qr=page.locator('.qr');
+  await scenario.selectOption('ready');
+  await expect(page.locator('.idle-job')).toBeVisible();
+  await expect(qr).toBeVisible();
+
+  await scenario.selectOption('grabbing');
+  await expect(process.getByRole('heading')).toHaveText('正在准备手机壳');
+  await expect(current).toContainText('36%');
+  await expect(process.locator('.progress-number')).toHaveText('12%');
+  await expect(page.locator('.qr')).toBeVisible();
+  await expect(page.getByRole('button',{name:/本机订单/})).toBeVisible();
+
+  await scenario.selectOption('printing');
+  await expect(process.getByRole('heading')).toHaveText('正在打印');
+  await expect(current).toContainText('46%');
+  const qrPosition=await qr.boundingBox();
+  expect(qrPosition).not.toBeNull();
+  const carriage=process.locator('.print-carriage');
+  const animation=await carriage.evaluateHandle(el=>el.getAnimations()[0]);
+  expect(await animation.evaluate(value=>value?.playState)).toBe('running');
+  await page.getByRole('slider',{name:/模拟打印进度/}).fill('72');
+  await expect(current).toContainText('72%');
+  await expect(process.locator('.print-scene')).toHaveCSS('--print-reveal','72%');
+  expect(await qr.boundingBox()).toEqual(qrPosition);
+  expect(await carriage.evaluate((el,value)=>el.getAnimations()[0]===value,animation)).toBe(true);
+  await animation.dispose();
+
+  await scenario.selectOption('delivering');
+  await expect(process.getByRole('heading')).toHaveText('正在出货');
+  await expect(current).toContainText('48%');
+  await expect(carriage).toBeHidden();
+  await scenario.selectOption('delivered');
+  await expect(process).toBeHidden();
+  await expect(page.getByRole('heading',{name:'制作完成，请取走手机壳'})).toBeVisible();
+  await expect(qr).toBeInViewport();
+
+  await scenario.selectOption('print_failed');
+  await expect(process.getByRole('heading')).toHaveText('打印异常，请联系工作人员');
+  await expect(current).toHaveClass(/phase-failed/);
+  await expect(qr).toBeInViewport();
+  await expect(process.locator('progress')).toHaveCount(0);
+  await expect(carriage).toBeHidden();
+
+  await scenario.selectOption('ready');
+  await expect(process).toBeHidden();
+  await expect(page.locator('.qr')).toBeVisible();
+});
+
+
+test('ready poster supports language, live QR guidance, and the station order list', async ({page}) => {
+  await page.goto('/?lang=en-US');
+  const mock = page.locator('[data-mock-panel] summary');
+  await mock.click();
+  await page.getByLabel('Mock scenario').selectOption('ready');
+  await mock.click();
+
+  const poster = page.locator('[data-idle-poster="1"]');
+  const qr = poster.locator('.qr path');
+  await expect(poster.getByRole('button', {name: 'Tap to create your case'})).toBeVisible();
+  await expect(poster.locator('.poster-art img')).toHaveCount(4);
+  await expect.poll(() => poster.locator('.poster-art img').evaluateAll(images =>
+    images.every(image => image instanceof HTMLImageElement && image.naturalWidth > 0),
+  )).toBe(true);
+
+  const englishQr = await qr.getAttribute('d');
+  const chinese = poster.getByRole('button', {name: '中文'});
+  await chinese.click();
+  await expect(chinese).toHaveAttribute('aria-pressed', 'true');
+  await expect(chinese).toBeFocused();
+  await expect(qr).not.toHaveAttribute('d', englishQr!);
+
+  const create = poster.getByRole('button', {name: '点击定制手机壳'});
+  const chineseQr = (await qr.getAttribute('d'))!;
+  await create.click();
+  const guide = page.getByRole('dialog', {name: '扫码开始创作说明'});
+  await expect(guide).toBeVisible();
+  await expect(guide.locator('.guide-qr path')).toHaveAttribute('d', chineseQr);
+  await page.keyboard.press('Escape');
+  await expect(guide).toBeHidden();
+  await expect(create).toBeFocused();
+
+  await poster.getByRole('button', {name: /本机订单/}).click();
+  await expect(page.getByRole('dialog', {name: '本机订单列表'})).toBeVisible();
+});
+

@@ -3,12 +3,17 @@ export type Language='zh-CN'|'en-US';
 export type ConnectionState='unknown'|'disconnected'|'connecting'|'connected'|'online';
 export type DeviceStates=Record<'printer'|'gripper'|'netproxy',ConnectionState>;
 export const emptyDeviceStates=():DeviceStates=>({printer:'unknown',gripper:'unknown',netproxy:'unknown'});
+export const printStages=['grabbing','printing','delivering'] as const;
+export type PrintStage=typeof printStages[number];
+type StageProgress=Partial<Record<PrintStage,number>>;
+const percentage=(value:unknown):value is number=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=100;
+
 export type Snapshot={
   deviceId:string;shopId:string;storefront:string;name:string;number:string;
   contact:string;locked:boolean;showEntry:boolean;
   devices:DeviceStates;
   modelCount:number;stockCount:number;stockAvailable:boolean;printStatus:string|null;progress:number|null;
-  printAvailable:boolean;progressAvailable:boolean;
+  printAvailable:boolean;progressAvailable:boolean;stageProgress:StageProgress;
   orders:QueueOrder[];ordersAvailable:boolean;ordersTotal:number;ordersRejected:number;currentOrder:QueueOrder|null;
 };
 export type Command='get_machine_info'|'get_setting_options'|'get_setting_option_config'|'get_stock_list'|'get_print_order'|'get_print_progress'|'get_order_list'|'ui_inited';
@@ -46,13 +51,26 @@ export function snapshot(raw:Record<string,unknown>):Snapshot{
   }catch{stockAvailable=false;stockCount=0;models.clear();}
   let printStatus:string|null=null,progress:number|null=null,currentOrder:QueueOrder|null=null;
   let printAvailable=true,progressAvailable=true;
+  const stageProgress:StageProgress={};
   try{if(raw.order!==null){const order=record(raw.order);try{currentOrder=orderQueue([order])[0];}catch{/* Preserve usable print state without an order ID. */}const state=text(order.print_status);if(!printStates.has(state))throw Error('invalid-data');printStatus=state;}}
   catch{printAvailable=false;}
-  try{if(raw.progress!==null){const data=record(raw.progress);if(typeof data.progress!=='number'||!Number.isFinite(data.progress)||data.progress<0||data.progress>100)throw Error('invalid-data');if(printStatus!==null)progress=Math.round(data.progress);}}
+  try{
+    if(raw.progress!==null){
+      const data=record(raw.progress);
+      if(printStatus!==null){
+        for(const stage of printStages){
+          const value=data[stage];
+          if(percentage(value))stageProgress[stage]=Math.round(value);
+        }
+      }
+      if(!percentage(data.progress))throw Error('invalid-data');
+      if(printStatus!==null)progress=Math.round(data.progress);
+    }
+  }
   catch{progressAvailable=false;}
   // Discard setting passwords, payment amounts and print originals; retain effect previews only.
   const list=readOrderQueue(raw.orders);
-  return {deviceId,shopId,storefront:text(machine.h5_base_url,2048),name:text(options.device_name),number:text(options.device_num),contact:bool(machine.is_show_contact_tel)?text(machine.contact_tel,80):'',locked:bool(options.is_lock),showEntry:bool(features.show_h5_entry),devices,modelCount:models.size,stockCount,stockAvailable,printStatus,progress,printAvailable,progressAvailable,orders:list.orders,ordersAvailable:list.available,ordersTotal:list.total,ordersRejected:list.rejected,currentOrder};
+  return {deviceId,shopId,storefront:text(machine.h5_base_url,2048),name:text(options.device_name),number:text(options.device_num),contact:bool(machine.is_show_contact_tel)?text(machine.contact_tel,80):'',locked:bool(options.is_lock),showEntry:bool(features.show_h5_entry),devices,modelCount:models.size,stockCount,stockAvailable,printStatus,progress,printAvailable,progressAvailable,stageProgress,orders:list.orders,ordersAvailable:list.available,ordersTotal:list.total,ordersRejected:list.rejected,currentOrder};
 }
 export function designUrl(data:Pick<Snapshot,'storefront'|'deviceId'|'shopId'>,language:Language):string{
   id(data.deviceId);id(data.shopId);

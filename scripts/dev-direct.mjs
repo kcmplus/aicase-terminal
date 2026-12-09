@@ -22,7 +22,7 @@ const run=(program,args,cwd,env={})=>{
 };
 process.on('SIGINT',()=>void stop());process.on('SIGTERM',()=>void stop());
 try{
- const python=path.join(backend,'backend/.venv/bin/python');
+ const python=path.join(backend,process.platform==='win32'?'backend/.venv/Scripts/python.exe':'backend/.venv/bin/python');
  const args=['-u','scripts/run-direct-debug.py','--device-id',values['device-id'],'--shop-id',values['shop-id'],'--h5-origin',h5];
  const prepare=run(python,[...args,'--check'],backend);
  await new Promise((resolve,reject)=>{prepare.once('error',reject);prepare.once('exit',code=>code===0?resolve():reject(Error('后端准备失败，请检查设备编号及本地机型模板。')));});
