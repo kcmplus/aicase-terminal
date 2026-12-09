@@ -107,7 +107,9 @@ npm run dev:mock
 
 网页入口只接受比当前版本更高的正式版本号；已有标签不覆盖。若版本准备成功，但后续构建或发布失败，修复外部问题后用该运行的 **Re-run failed jobs** 重试；需要改代码时请发布更高版本。仓库规则需允许 Actions 向 main 提交版本号和创建标签；推送失败会停止发布，不绕过保护规则。
 
-也可继续手动打标签：先确保 `package.json` 和 `package-lock.json` 的版本一致并提交，再创建对应的新 `v*` 标签并推送。标签必须等于 `v` 加 package.json 版本；带 `-beta.1` 等后缀的版本标为 Pre-release。已发布版本不覆盖，如需修改请发新版本。
+也可直接在待发布提交上创建新的 `v*` 标签并推送。标签构建以标签作为交付包版本，不要求提前修改源码版本：例如源码为 `0.1.2`、标签为 `v0.1.9` 时，生成 `0.1.9` 的 ZIP，`BUILD_INFO.json` 同时记录 `version: 0.1.9`、`source_version: 0.1.2` 和 `release_tag: v0.1.9`。校验仍会拒绝非法标签、源码版本与锁文件版本不一致的情况；带 `-beta.1` 等后缀的标签标为 Pre-release。此操作不改供应商 Tauri 应用版本，也不修改源码或锁文件。普通 main/PR 构建和版本留空的手动构建仍使用源码版本。已发布版本不覆盖，如需修改请发新版本。
+
+如果旧标签运行停在 `Check release tag matches package version`，先将流程修复合入 main，再基于修复后的提交创建新标签；重跑旧标签仍使用旧提交中的流程，无法带入这次修复。
 
 可在仓库 Actions 的变量或手动构建参数中设置 `VITE_DEFAULT_LANGUAGE`，默认 en-US。二维码商城入口读取宿主 `h5_base_url`，在设备管理后台设置；不接受 `VITE_STOREFRONT_URL` 覆盖。
 

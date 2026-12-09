@@ -109,6 +109,7 @@ jobs:
       artifact-sha256: ${{ steps.package.outputs.sha256 }}
     env:
       VITE_DEFAULT_LANGUAGE: ${{ inputs.language || vars.VITE_DEFAULT_LANGUAGE || 'en-US' }}
+      SUPPLIER_RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -121,12 +122,8 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             supplier-host/package-lock.json
-      - name: Check release tag matches package version
-        if: needs.prepare.outputs.tag != ''
-        env:
-          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
-        run: |
-          node --input-type=module -e "import fs from 'node:fs'; const version=JSON.parse(fs.readFileSync('package.json','utf8')).version; if(process.env.RELEASE_TAG !== 'v'+version) throw new Error('Tag must match package.json version');"
+      - name: Check source versions and resolve release version
+        run: python3 scripts/supplier_version.py
       - name: Install terminal dependencies
         run: npm ci
       - name: Install supplier UI dependencies
