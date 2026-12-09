@@ -150,6 +150,9 @@ jobs:
     name: Publish GitHub Release
     if: needs.prepare.outputs.tag != ''
     needs: [prepare, build]
+    concurrency:
+      group: supplier-release-${{ needs.prepare.outputs.tag }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -174,12 +177,10 @@ jobs:
           EXPECTED_SHA256: ${{ needs.build.outputs.artifact-sha256 }}
           RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
           RELEASE_COMMIT: ${{ needs.prepare.outputs.commit }}
+          RELEASE_NOTES_FILE: ${{ runner.temp }}/terminal-release-notes.md
         run: |
           zip_path="release/$ARTIFACT_NAME"
           printf '%s  %s\n' "$EXPECTED_SHA256" "$zip_path" | sha256sum --check
           cp docs/RELEASE_NOTES.md "$RUNNER_TEMP/terminal-release-notes.md"
           printf '\nCommit: %s\n\nSHA256: %s\n' "$RELEASE_COMMIT" "$EXPECTED_SHA256" >> "$RUNNER_TEMP/terminal-release-notes.md"
-          args=(--verify-tag --title "POPOMO Terminal $RELEASE_TAG" --notes-file "$RUNNER_TEMP/terminal-release-notes.md")
-          if [[ "$RELEASE_TAG" == *-* ]]; then args+=(--prerelease); fi
-          gh release create "$RELEASE_TAG" "$zip_path" "${args[@]}"
-          printf '\nRelease: %s/%s/releases/tag/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/publish_supplier_release.py
