@@ -9,6 +9,7 @@ export class TerminalController{
   private subscriptions:Array<()=>void>=[];private timer:ReturnType<typeof setInterval>|undefined;
   private view:View={data:null,loading:true,error:null,updatedAt:null};
   private warning:string|null=null;
+  private printProgressPending=false;
   private devices=emptyDeviceStates();
   private retryTimer:ReturnType<typeof setTimeout>|undefined;
   private diagnostics:Diagnostics={commands:{},events:[],ordersTotal:null};
@@ -45,8 +46,10 @@ export class TerminalController{
             this.warning=warning==='none'?null:typeof warning==='string'?warning:'unknown';
             this.publish(this.view);
             void this.refresh();
-          }else if(event==='order_print_progress')void this.refresh();
-          else {
+          }else if(event==='order_print_progress'){
+            this.printProgressPending=true;
+            void this.refresh();
+          }else {
             this.invalidate();
           }
         });
@@ -81,6 +84,7 @@ export class TerminalController{
       let current:number;
       do{
         current=this.generation;
+        this.printProgressPending=false;
         try{
           const invoke=(command:Parameters<Bridge['invoke']>[0])=>this.invoke(command);
           // Progress has no trade_no. Bracket the read to avoid attaching it to a different job.
@@ -103,7 +107,7 @@ export class TerminalController{
           if(this.debug&&current===this.generation)this.diagnostics.commands.display_validation={status:'error',elapsedMs:0,value:debugValue(error)};
           if(current===this.generation)this.publish({data:null,loading:false,error:'connection-failed',updatedAt:null});
         }
-      }while(!this.stopped&&current!==this.generation);
+      }while(!this.stopped&&(current!==this.generation||this.printProgressPending));
     }finally{this.running=false;}
   }
   dispose(){this.stopped=true;this.generation++;clearInterval(this.timer);clearTimeout(this.retryTimer);this.subscriptions.splice(0).forEach(off=>off());}
