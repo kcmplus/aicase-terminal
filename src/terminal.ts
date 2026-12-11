@@ -1,13 +1,11 @@
 import QRCode from 'qrcode';
 import popomoLogo from './assets/popomo-logo.png';
-import heroCasePopart from './assets/hero-case-popart.png';
-import portraitBefore from './assets/portrait-before.jpg';
-import heroCaseY2k from './assets/hero-case-y2k.png';
-import beforeY2k from './assets/before-y2k.jpg';
-import heroCaseCitypop from './assets/hero-case-citypop.png';
-import beforeCitypop from './assets/before-citypop.jpg';
-import heroCaseStreetpop from './assets/hero-case-streetpop.png';
-import beforeStreetpop from './assets/before-streetpop.jpg';
+import heroCaseHeart from './assets/hero-case-heart.png';
+import beforeHeart from './assets/before-heart.png';
+import heroCaseDog from './assets/hero-case-dog.png';
+import beforeDog from './assets/before-dog.png';
+import heroCasePopgirl from './assets/hero-case-popgirl.png';
+import beforePopgirl from './assets/before-popgirl.png';
 import {convertFileSrc,isTauri} from '@tauri-apps/api/core';
 import {registerTerminalFonts} from './fonts';
 import {previewSource} from './order-preview';
@@ -32,40 +30,32 @@ type KioskView = 'home' | 'printing' | 'orders';
 
 const CASE_PAIRS = [
   {
-    caseImg: heroCasePopart,
-    beforeImg: portraitBefore,
-    objPos: 'center 22%',
-    enCap: 'Your Photo',
-    zhCap: '你的街拍原图',
-  },
-  {
-    caseImg: heroCaseY2k,
-    beforeImg: beforeY2k,
-    objPos: 'center 45%',
+    caseImg: heroCaseHeart,
+    beforeImg: beforeHeart,
+    objPos: 'center 50%',
     enCap: 'Your Photo',
     zhCap: '你的灵感原图',
   },
   {
-    caseImg: heroCaseCitypop,
-    beforeImg: beforeCitypop,
-    objPos: 'center 42%',
+    caseImg: heroCaseDog,
+    beforeImg: beforeDog,
+    objPos: 'center 38%',
     enCap: 'Your Photo',
-    zhCap: '你的旅行原图',
+    zhCap: '你的萌宠原图',
   },
   {
-    caseImg: heroCaseStreetpop,
-    beforeImg: beforeStreetpop,
-    objPos: 'center 50%',
+    caseImg: heroCasePopgirl,
+    beforeImg: beforePopgirl,
+    objPos: 'center 25%',
     enCap: 'Your Photo',
-    zhCap: '你的日常原图',
+    zhCap: '你的人像原图',
   },
 ] as const;
 
 const FALLBACK_CASE_THUMBS = [
-  heroCaseCitypop,
-  heroCaseStreetpop,
-  heroCasePopart,
-  heroCaseY2k,
+  heroCaseHeart,
+  heroCaseDog,
+  heroCasePopgirl,
 ];
 
 const SVG_ICONS = `<svg style="display:none" aria-hidden="true">
@@ -502,7 +492,7 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     if (!(img instanceof HTMLImageElement) || !img.dataset.orderPreview) return;
     if (failedPreviews.size > 200) failedPreviews.clear();
     failedPreviews.set(img.src, Date.now());
-    const fallback = img.dataset.fallbackSrc || heroCasePopart;
+    const fallback = img.dataset.fallbackSrc || heroCaseHeart;
     if (img.src !== fallback) {
       img.removeAttribute('data-order-preview');
       img.src = fallback;
@@ -906,8 +896,8 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     const uvVisualKey = `${printOrder?.tradeNo || 'default'}|${printPreviewUrl || ''}`;
     if (uvVisualKey !== lastUvVisualKey) {
       lastUvVisualKey = uvVisualKey;
-      uvCaseVisual.innerHTML = buildCaseArtworkMarkup(printPreviewUrl, heroCasePopart, `Printing Case ${printCode}`, false);
-      camBedVisual.innerHTML = buildCaseArtworkMarkup(printPreviewUrl, heroCasePopart, `Live Printer Bed ${printCode}`, true);
+      uvCaseVisual.innerHTML = buildCaseArtworkMarkup(printPreviewUrl, heroCaseHeart, `Printing Case ${printCode}`, false);
+      camBedVisual.innerHTML = buildCaseArtworkMarkup(printPreviewUrl, heroCaseHeart, `Live Printer Bed ${printCode}`, true);
     }
 
     // Dynamic unprinted veil & gantry sweep
