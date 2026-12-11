@@ -492,6 +492,13 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     if (!(img instanceof HTMLImageElement) || !img.dataset.orderPreview) return;
     if (failedPreviews.size > 200) failedPreviews.clear();
     failedPreviews.set(img.src, Date.now());
+    if (img.dataset.fallbackBlank === '1') {
+      img.removeAttribute('data-order-preview');
+      const back = img.closest('.uv-real-case-back');
+      back?.classList.add('uv-blank-case-back');
+      img.remove();
+      return;
+    }
     const fallback = img.dataset.fallbackSrc || heroCaseHeart;
     if (img.src !== fallback) {
       img.removeAttribute('data-order-preview');
@@ -682,13 +689,19 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     }
   }
 
-  function buildCaseArtworkMarkup(previewUrl: string | null, fallbackImg: string, alt: string, inCameraBed = false): string {
+  function buildCaseArtworkMarkup(previewUrl: string | null, alt: string): string {
     if (!previewUrl) {
-      return `<img class="${inCameraBed ? 'cam-bed-case' : 'uv-case-img'}" src="${esc(fallbackImg)}" alt="${esc(alt)}" />`;
+      return `<div class="uv-real-case-shell uv-blank-case-shell" role="img" aria-label="${esc(alt)}">
+      <div class="uv-real-case-back uv-blank-case-back">
+        <div class="uv-blank-case-surface" aria-hidden="true"></div>
+        <div class="uv-real-case-island" aria-hidden="true"></div>
+      </div>
+    </div>`;
     }
     return `<div class="uv-real-case-shell">
       <div class="uv-real-case-back">
-        <img class="uv-real-case-art" data-order-preview="1" data-fallback-src="${esc(fallbackImg)}" src="${esc(previewUrl)}" alt="${esc(alt)}" referrerpolicy="no-referrer" decoding="async" draggable="false" />
+        <div class="uv-blank-case-surface" aria-hidden="true"></div>
+        <img class="uv-real-case-art" data-order-preview="1" data-fallback-blank="1" src="${esc(previewUrl)}" alt="${esc(alt)}" referrerpolicy="no-referrer" decoding="async" draggable="false" />
         <div class="uv-real-case-island" aria-hidden="true"></div>
       </div>
     </div>`;
@@ -896,8 +909,8 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     const uvVisualKey = `${printOrder?.tradeNo || 'default'}|${printPreviewUrl || ''}`;
     if (uvVisualKey !== lastUvVisualKey) {
       lastUvVisualKey = uvVisualKey;
-      uvCaseVisual.innerHTML = buildCaseArtworkMarkup(printPreviewUrl, heroCaseHeart, `Printing Case ${printCode}`, false);
-      camBedVisual.innerHTML = buildCaseArtworkMarkup(printPreviewUrl, heroCaseHeart, `Live Printer Bed ${printCode}`, true);
+      uvCaseVisual.innerHTML = buildCaseArtworkMarkup(printPreviewUrl, `Printing Case ${printCode}`);
+      camBedVisual.innerHTML = buildCaseArtworkMarkup(printPreviewUrl, `Live Printer Bed ${printCode}`);
     }
 
     // Dynamic unprinted veil & gantry sweep
