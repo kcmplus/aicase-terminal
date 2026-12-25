@@ -1,4 +1,5 @@
-:root {
+/* Standalone page and the supplier's Shadow DOM share the same theme. */
+:root, :host {
   /* Official POPOMO Brand VI Palette (Option C) */
   --teal: #30B7B9;
   --teal-em: #147B7E;
@@ -51,7 +52,7 @@
   outline-offset: 3px;
 }
 
-html,body{
+html, body, :host {
   width: 100%;
   height: 100%;
   background: var(--teal);

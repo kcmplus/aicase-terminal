@@ -52,6 +52,17 @@ async function enterPassword(page:Page,password='739251'){
   await page.locator('[data-skbtn="{confirm}"]').click();
 }
 
+test('embedded kiosk renders the brand colors inside the supplier shell',async({page})=>{
+  await mockHost(page);
+  await page.goto('/?lang=en-US');
+  const kiosk=page.locator('.popomo-terminal');
+  await expect(kiosk.locator('.qr-dock')).toHaveCSS('background-color','rgb(48, 183, 185)');
+  await expect(kiosk.locator('.thin-footer')).toHaveCSS('background-color','rgb(228, 69, 146)');
+  const help=kiosk.getByRole('button',{name:'Help',exact:true});
+  await expect(help).toHaveCSS('background-color','rgb(253, 244, 232)');
+  await expect(help).toHaveCSS('color','rgb(198, 43, 119)');
+});
+
 test('home, password gate, all maintenance pages and return keep a single terminal instance',async({page})=>{
   const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
   await mockHost(page);
