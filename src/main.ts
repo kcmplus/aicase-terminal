@@ -21,7 +21,7 @@ if(import.meta.env.DEV&&!bridge&&new URLSearchParams(location.search).get('previ
 
 const appRoot=document.querySelector<HTMLDivElement>('#app')!;
 const checkout=deviceBridge?createCheckoutWindow(()=>terminal.refresh()):undefined;
-let terminal=mountTerminal(appRoot,{bridge:bridge??undefined,preview,debug:import.meta.env.DEV,checkout});
+let terminal=mountTerminal(appRoot,{bridge:bridge??undefined,preview,deviceDebug:import.meta.env.VITE_DEVICE_DEBUG,checkout});
 
 if(import.meta.env.DEV&&preview&&sampleBridge&&new URLSearchParams(location.search).get('dock')!=='0'){
   const scenarios:Array<[Scenario,string]>=[
@@ -77,7 +77,7 @@ if(import.meta.env.DEV&&preview&&sampleBridge&&new URLSearchParams(location.sear
       const url=new URL(location.href);url.searchParams.set('lang',nextLang);url.searchParams.set('scenario',currentScenario);
       history.replaceState(null,'',url);
       terminal.dispose();
-      terminal=mountTerminal(appRoot,{bridge:bridge??undefined,preview,debug:import.meta.env.DEV});
+      terminal=mountTerminal(appRoot,{bridge:bridge??undefined,preview,deviceDebug:import.meta.env.VITE_DEVICE_DEBUG});
       renderDock();
       return;
     }

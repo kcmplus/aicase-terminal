@@ -23,7 +23,7 @@ const bridge:Bridge={
  }
 };
 let terminal:ReturnType<typeof mountTerminal>|undefined;
-const mount=()=>{terminal?.dispose();terminal=mountTerminal(document.querySelector<HTMLDivElement>('#app')!,{bridge,debug:true,preview:true});};
+const mount=()=>{terminal?.dispose();terminal=mountTerminal(document.querySelector<HTMLDivElement>('#app')!,{bridge,deviceDebug:import.meta.env.VITE_DEVICE_DEBUG,preview:true});};
 const toolbar=document.querySelector<HTMLElement>('#replay-controls')!;
 const title=document.createElement('h1');title.textContent='真机日志 · 离线网页调试';toolbar.append(title);
 const subtitle=document.createElement('p');subtitle.textContent=`${session.source} · 设备 ${session.machine.device_num} · ${new Set(session.frames.flatMap(f=>f.orders.map(o=>o.trade_no))).size} 笔订单 · ${session.frames.length} 个时间节点`;toolbar.append(subtitle);

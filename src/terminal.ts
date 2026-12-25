@@ -24,7 +24,7 @@ export interface TerminalOptions {
   preview?: boolean;
   assetBase?: string;
   onView?: (view: View) => void;
-  debug?: boolean;
+  deviceDebug?: string;
   brandUrl?: string;
   checkout?: Pick<CheckoutWindow,'open'>;
 }
@@ -203,6 +203,7 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
   let showEffect = true; // true = show artwork, false = privacy blur ON
   let helpOpen = false;
   let statusOpen = false;
+  const debugEnabled = options.deviceDebug === '1';
   let showDebug = false;
 
   // Camera stream management
@@ -966,7 +967,7 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
       if (data.printStatus?.endsWith('_failed')) notices.push(say('Print needs assistance.', '打印异常需协助。'));
     }
 
-    const debugSection = options.debug
+    const debugSection = debugEnabled
       ? `${`<div class="device-status-orders">${esc(
           data?.ordersAvailable
             ? `${say('Returned', '接口返回')} ${data.ordersTotal} · ${say('Readable', '可显示')} ${data.orders.length} · ${say('Invalid', '异常')} ${data.ordersRejected}`
@@ -1889,7 +1890,7 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
 
   function onChange(event: Event) {
     const input = event.target as HTMLInputElement;
-    if (input.matches('[data-debug-toggle]')) {
+    if (debugEnabled && input.matches('[data-debug-toggle]')) {
       showDebug = input.checked;
       controller?.setDebug(showDebug);
       render();
@@ -1966,7 +1967,7 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
       },
       15000,
       10000,
-      !!options.debug && showDebug,
+      debugEnabled && showDebug,
     );
     void controller.start();
   }

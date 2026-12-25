@@ -96,7 +96,7 @@ export function installMockHost() {
   };
   const panel=document.createElement('details');
   panel.dataset.mockPanel='true';
-  panel.style.cssText='position:fixed;bottom:8px;left:8px;z-index:99999;padding:10px;background:#fff4cc;color:#222;border:1px solid #a87900;border-radius:8px;font:14px sans-serif;max-width:330px;max-height:90vh;overflow:auto;box-shadow:0 2px 10px #0003';
+  panel.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:99999;padding:10px;background:#fff4cc;color:#222;border:1px solid #a87900;border-radius:8px;font:14px sans-serif;max-width:330px;max-height:90vh;overflow:auto;box-shadow:0 2px 10px #0003';
   const title=document.createElement('summary');title.textContent='MOCK 调试 · 模拟数据';panel.append(title);
   const hint=document.createElement('p');hint.textContent='后台：F8 / 右下角点 8 次；密码 168168。设置保存在当前浏览器，刷新或新开页面仍保留。';panel.append(hint);
   const scanHint=document.createElement('p');scanHint.textContent='扫码联调需填写后台已登记的设备和商家编号。仅改变二维码目标，本页订单和设备状态仍为模拟。';panel.append(scanHint);

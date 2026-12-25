@@ -1,5 +1,24 @@
 import {test,expect} from '@playwright/test';
 
+test('device logs require an explicit opt-in even in Vite development',async({page})=>{
+  await page.goto('/?lang=en-US');
+  await page.locator('[data-status-toggle]').click();
+  await expect(page.locator('[data-device="printer"]')).toBeVisible();
+  const toggle=page.locator('[data-debug-toggle]');
+  const panel=page.locator('.debug-panel');
+  await expect(panel).toHaveCount(0);
+  if(process.env.VITE_DEVICE_DEBUG!=='1'){
+    await expect(toggle).toHaveCount(0);
+    await expect(page.locator('.device-status-orders')).toHaveCount(0);
+    return;
+  }
+  await expect(toggle).not.toBeChecked();
+  await toggle.check();
+  await expect(panel).toContainText('get_machine_info');
+  await toggle.uncheck();
+  await expect(panel).toHaveCount(0);
+});
+
 test('Vite mock boots without injected host, supports scenarios and administration',async({page})=>{
   const errors:string[]=[];
   const remote:string[]=[];
