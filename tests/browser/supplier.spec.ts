@@ -243,16 +243,29 @@ test('configuration refresh retains QR while pending, but explicit lock still hi
   await expect(page.locator('.device-status-notice')).toContainText('Station locked');
 });
 
+test('default build keeps device status visible without debug controls',async({page})=>{
+  test.skip(process.env.TEST_DEBUG_PANEL==='1','Runs against the default build');
+  await mockHost(page);
+  await page.goto('/?lang=en-US');
+  await page.locator('[data-status-toggle]').click();
+  await expect(page.locator('[data-device="printer"]')).toBeVisible();
+  await expect(page.locator('[data-debug-toggle],.debug-panel,.device-status-orders')).toHaveCount(0);
+});
+
 test('debug build shows raw interface results, order count, errors and events with credentials masked',async({page})=>{
   test.skip(process.env.TEST_DEBUG_PANEL!=='1','Runs against the dedicated debug build');
   await mockHost(page);await page.addInitScript(()=>{const host=(window as any).__hostTest;host.failures.get_stock_list='stock temporarily unavailable';});
   await page.goto('/?lang=en-US');await expect(page.locator('.qr')).toBeVisible();
   const panel=page.locator('.debug-panel');await expect(panel).toHaveCount(0);
-  await page.locator('[data-status-toggle]').click();await page.locator('[data-debug-toggle]').check();await expect(panel).toBeVisible();
-  await expect(panel).toContainText('get_order_list');await expect(panel).toContainText('订单接口：0 条');
+  await page.locator('[data-status-toggle]').click();
+  const toggle=page.locator('[data-debug-toggle]');
+  await expect(toggle).not.toBeChecked();
+  await expect(panel).toHaveCount(0);
+  await toggle.check();await expect(panel).toBeVisible();
+  await expect(panel).toContainText('get_order_list');await expect(page.locator('.device-status-orders')).toContainText('Returned 0');
   await expect(panel).toContainText('stock temporarily unavailable');await expect(panel).toContainText('[redacted]');await expect(panel).not.toContainText('739251');
   await page.evaluate(()=>{(window as any).__hostTest.emit('device_state_changed',{dtype:'gripper',state:'connecting'});});
-  await expect(panel).toContainText('connecting');
+  await expect(page.locator('[data-device="gripper"]')).toContainText('Connecting');
   await page.setViewportSize({width:393,height:852});
   expect(await page.locator('.popomo-terminal').evaluate(host=>{const root=host.shadowRoot!.querySelector<HTMLElement>('#app')!;return root.scrollWidth<=root.clientWidth;})).toBe(true);
   await page.screenshot({path:'release/qa/supplier-debug-data.png',fullPage:true});

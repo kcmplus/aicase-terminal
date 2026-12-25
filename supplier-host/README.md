@@ -36,9 +36,11 @@ npm run dev:device -- --device-config "D:/device/config-dev.toml"
 
 调试配置只在 `dev:device` 中显式加载；正式打包仍运行 `npm run tauri:build:default`，使用原生产配置，不加载这个窗口调试配置。
 
-开发模式首页下方会直接显示「设备调试数据」：二维码隐藏原因和地址、每个接口的最新返回/耗时/错误、`get_order_list` 总条数，以及最近 20 条事件。凭证和打印原图字段会打码，长数组预览前 200 条、长字符串最多 2000 字符；订单总数仍显示真实返回长度。订单列表按宿主顺序展示全部状态，异常记录不会阻断正常记录。
+点击底栏设备编号可查看打印机、机械臂和网络状态。开发和正式环境默认隐藏订单接口统计和调试日志入口。仅当启动或构建时设置 `VITE_DEVICE_DEBUG=1`，才会显示“显示调试日志”复选框。勾选后开始采集，取消勾选停止采集并清空日志。改变变量后需重启开发服务或重新构建。
 
-如果需要在设备安装包里显示这块数据面板，执行 `npm run tauri:build:debug`；仅重新编译带面板的 dist 执行 `npm run build:debug`。这两个命令启用的是屏幕数据面板，不开启浏览器 mock；安装包仍使用原生产窗口配置。执行普通 `npm run build` 或 `npm run tauri:build:default` 不会启用该面板。
+如需临时调试，在本目录的 `.env.development.local` 写入 `VITE_DEVICE_DEBUG=1` 并重启 `npm run dev:device` 或 `npm run dev:mock`。删除该设置并重启即可恢复默认。升级时同步更新 `src/skins/default/pages/Home.vue`、`src/popomo.d.ts` 和 `src/popomo/terminal.js`；新版模块会忽略旧宿主传来的 `debug: true`。
+
+`npm run tauri:build:debug` 和 `npm run build:debug` 会显式设置 `VITE_DEVICE_DEBUG=1`，分别生成调试安装包和调试前端。正式打包前确认环境和生产配置中没有开启该变量，再执行 `npm run tauri:build:default`。
 
 ## 其他入口
 
@@ -52,6 +54,6 @@ npm run dev:device -- --device-config "D:/device/config-dev.toml"
 
 ## 本地 mock 的日志数据
 
-`npm run dev:mock` 默认载入 2026-11-07 日志的 2 笔订单，左下角可切换 25 个节点；选择和后台设置保存在当前浏览器。旧设置保留，点击“使用日志设备编号”可将扫码编号设为 789 / 351。原有人工场景仍可选择。日志缺少的百分比保持为空、图片使用占位；库存维护使用明确标注的独立模拟数据。日志模式不会接收实际推单或控制设备。
+`npm run dev:mock` 默认载入 2026-11-07 日志的 2 笔订单，顶部可切换 25 个节点；选择和后台设置保存在当前浏览器。旧设置保留，点击“使用日志设备编号”可将扫码编号设为 789 / 351。原有人工场景仍可选择。日志缺少的百分比保持为空、图片使用占位；库存维护使用明确标注的独立模拟数据。日志模式不会接收实际推单或控制设备。
 
-设备状态默认收起在首页右上角，点击“设备状态”查看。调试模式在同一面板内勾选“开启调试日志”后才采集并显示日志，默认关闭；取消勾选停止采集并清空面板数据，不重新初始化设备。MOCK 场景控制位于左下角。
+MOCK 场景控制位于顶部，独立于设备日志开关。
