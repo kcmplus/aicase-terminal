@@ -277,43 +277,32 @@ html, body, :host {
   flex-shrink: 0;
 }
 
-.poster-headline {
-  font-size: 84px;
-  font-weight: 800;
-  line-height: 0.94;
-  letter-spacing: -0.04em;
-  color: var(--ink);
-  text-transform: uppercase;
-}
-.poster-headline .line2 {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 18px;
-  margin-top: 2px;
-}
-.poster-headline em.en-em {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-style: italic;
-  font-weight: 700;
-  text-transform: none;
-  font-size: 96px;
-  color: var(--pink-em);
-}
-.poster-headline em.zh-em {
-  font-style: normal;
-  color: var(--pink-em);
-}
-.min-tag {
-  display: inline-block;
-  font-size: 34px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  color: #FFFFFF;
-  background: var(--teal-em);
-  padding: 9px 24px;
+.poster-kicker {
+  margin: 50px 0 28px;
+  padding: 14px 26px;
+  background: rgba(255, 255, 255, .78);
   border-radius: 999px;
-  transform: translateY(-9px);
+  font-size: 25px;
+  letter-spacing: .08em;
+  font-weight: 800;
+  color: var(--teal-em);
+}
+.poster-headline {
+  font-size: 86px;
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -.045em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+.poster-headline em { color: var(--pink-em); font-style: normal; }
+.poster-intro {
+  max-width: 830px;
+  margin: 28px auto 0;
+  color: #365d64;
+  font-size: 32px;
+  line-height: 1.4;
+  text-wrap: balance;
 }
 
 .poster-stage {
@@ -363,59 +352,9 @@ html, body, :host {
 }
 
 /* Larger Minimalist Per-Case Polaroid Card (252px wide) */
-.polaroid-card {
-  position: absolute;
-  left: 16px;
-  bottom: 44px;
-  z-index: 17;
-  width: 252px;
-  background: #FFFFFF;
-  padding: 13px 13px 18px;
-  border-radius: 24px;
-  border: 1.5px solid rgba(22, 57, 63, 0.10);
-  box-shadow: 0 18px 42px rgba(22, 57, 63, 0.14);
-  transform: rotate(-8deg);
-  pointer-events: none;
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
-}
-.polaroid-card.swapping {
-  opacity: 0.35;
-  transform: rotate(-11deg) scale(0.95);
-}
-.polaroid-card img {
-  width: 100%;
-  height: 232px;
-  object-fit: cover;
-  object-position: center 24%;
-  border-radius: 14px;
-  display: block;
-}
-.polaroid-card .p-cap {
-  margin-top: 12px;
-  text-align: center;
-  font-size: 19px;
-  font-weight: 800;
-  color: var(--ink);
-}
-.polaroid-badge {
-  position: absolute;
-  right: -38px;
-  top: 44%;
-  padding: 8px 18px;
-  border-radius: 999px;
-  background: var(--pink);
-  color: #FFFFFF;
-  font-size: 18px;
-  font-weight: 800;
-  box-shadow: 0 8px 20px rgba(228, 69, 146, 0.30);
-  transform: rotate(8deg);
-  white-space: nowrap;
-}
-
-/* Giant Enlarged & Raised 3-Case Stage */
 .case-stage {
   width: 100%;
-  height: 870px;
+  height: min(100%, 770px);
   position: relative;
   display: flex;
   align-items: center;
@@ -440,7 +379,7 @@ html, body, :host {
 }
 .real-case-mockup {
   position: relative;
-  height: 790px;
+  height: 606px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -469,30 +408,12 @@ html, body, :host {
   display: block;
   pointer-events: none;
 }
-.case-slot.center {
-  transform: translateX(0) translateY(-18px) scale(1.04) rotate(-2deg);
-  z-index: 12;
-  opacity: 1;
-}
-.case-slot.center .real-case-mockup { filter: drop-shadow(0 38px 48px rgba(22, 57, 63, 0.25)); }
-.case-slot.left {
-  transform: translateX(-328px) translateY(32px) scale(0.76) rotate(-12deg);
-  z-index: 6;
-  opacity: 0.9;
-}
-.case-slot.left .real-case-mockup { filter: drop-shadow(0 20px 30px rgba(22, 57, 63, 0.15)); }
-.case-slot.right {
-  transform: translateX(328px) translateY(38px) scale(0.76) rotate(11deg);
-  z-index: 6;
-  opacity: 0.9;
-}
-.case-slot.right .real-case-mockup { filter: drop-shadow(0 20px 30px rgba(22, 57, 63, 0.15)); }
-.case-slot.hidden {
-  transform: scale(0.5);
-  z-index: 1;
-  opacity: 0;
-  pointer-events: none;
-}
+.case-slot .real-case-mockup { filter: drop-shadow(0 22px 24px rgba(22, 57, 63, .2)); }
+.case-slot.center { z-index: 12; transform: translateY(-30px); }
+.case-slot.left { z-index: 6; transform: translate(-190px, 2px) scale(.9) rotate(-8deg); }
+.case-slot.right { z-index: 6; transform: translate(190px, 2px) scale(.9) rotate(8deg); }
+.case-slot.far-left { transform: translate(-352px, 46px) scale(.78) rotate(-16deg); }
+.case-slot.far-right { transform: translate(352px, 46px) scale(.78) rotate(16deg); }
 
 .stage-arrow {
   position: absolute;
@@ -1878,7 +1799,6 @@ img.order-thumb-blurred,
   }
   .back-pill,
   .lang-btn,
-  .polaroid-card,
   .case-slot,
   .stage-arrow,
   .c-dot,

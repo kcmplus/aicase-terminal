@@ -1,13 +1,15 @@
+import bloom from './assets/case-in-full-bloom.png';
+import bow from './assets/case-satin-bow.png';
+import lavender from './assets/case-golden-lavender.png';
+import clouds from './assets/case-pastel-clouds.png';
+import monogram from './assets/case-monogram-cream.png';
 import QRCode from 'qrcode';
 import popomoLogo from './assets/popomo-logo.png';
 import shellIphone16Pro from './assets/shell-iphone-16-pro.png';
 import shellIphone17Pro from './assets/shell-iphone-17-pro.png';
 import shellIphone17 from './assets/shell-iphone-17.png';
-import officialStarBefore from './assets/official-star-before.png';
 import officialStarCollage from './assets/official-star-collage.png';
-import officialCatBefore from './assets/official-cat-before.png';
 import officialCatAfter from './assets/official-cat-after.png';
-import officialCouplesBefore from './assets/official-couples-before.png';
 import officialCouplesAfter from './assets/official-couples-after.png';
 import {convertFileSrc,isTauri} from '@tauri-apps/api/core';
 import {registerTerminalFonts} from './fonts';
@@ -110,35 +112,8 @@ function resolveShellSpec(model?: string | null): ShellSpec {
   return SHELL_SPECS.generic;
 }
 
-const CASE_PAIRS = [
-  {
-    shellModel: '16-pro' as ShellModelKey,
-    shellImg: shellIphone16Pro,
-    caseImg: officialStarCollage,
-    beforeImg: officialStarBefore,
-    objPos: 'center 22%',
-    enCap: 'Your Photo',
-    zhCap: '你的实拍原图',
-  },
-  {
-    shellModel: '16-pro' as ShellModelKey,
-    shellImg: shellIphone16Pro,
-    caseImg: officialCatAfter,
-    beforeImg: officialCatBefore,
-    objPos: 'center 58%',
-    enCap: 'Your Pet',
-    zhCap: '你的萌宠原图',
-  },
-  {
-    shellModel: '16-pro' as ShellModelKey,
-    shellImg: shellIphone16Pro,
-    caseImg: officialCouplesAfter,
-    beforeImg: officialCouplesBefore,
-    objPos: '5% center',
-    enCap: 'Your Moment',
-    zhCap: '你的旅行原图',
-  },
-] as const;
+// Local copies of the storefront hero. The terminal never loads the online shop.
+const HOME_CASES = [lavender, clouds, monogram, bloom, bow];
 
 const FALLBACK_CASE_THUMBS = [
   officialStarCollage,
@@ -191,12 +166,12 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     currentView = initialViewParam;
   }
   let userSelectedView = initialViewParam !== null;
+  let hadJobs = false;
   let lastAutoStage: string | null = null;
 
   let activeIdx = 0;
   let autoTimer: ReturnType<typeof setInterval> | undefined;
   let resumeTimer: ReturnType<typeof setTimeout> | undefined;
-  let polaroidSwapTimer: ReturnType<typeof setTimeout> | undefined;
   let qrPulseTimer: ReturnType<typeof setTimeout> | undefined;
 
   let showLivePreview = false;
@@ -328,39 +303,29 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
       <!-- ==================== VIEW 1: HOME POSTER ==================== -->
       <div class="view-panel active" data-view-panel="home">
         <div class="editorial-head">
+          <p class="poster-kicker" data-el="posterKicker"></p>
           <h1 class="poster-headline" data-el="posterHeadline"></h1>
+          <p class="poster-intro" data-el="posterIntro"></p>
         </div>
 
         <div class="poster-stage">
-          <div class="bg-giant-type" aria-hidden="true">
-            <div class="bg-word solid">CUSTOM</div>
-            <div class="bg-word outline">AI CASE</div>
-          </div>
-          <div class="hero-disc"></div>
-
-          <div class="polaroid-card" data-el="polaroidCard">
-            <img data-el="polaroidImg" src="${esc(CASE_PAIRS[0].beforeImg)}" alt="Your Photo" />
-            <div class="p-cap" data-el="polaroidCap">Your Photo</div>
-            <div class="polaroid-badge" data-el="polaroidBadge">✦ AI →</div>
-          </div>
-
           <div class="case-stage">
             <button type="button" class="stage-arrow prev" data-action="prev-case" aria-label="Previous">‹</button>
             <div class="case-slots-host" data-el="caseSlotsHost">
-              ${CASE_PAIRS.map(
+              ${HOME_CASES.map(
                 (p, i) => `<div class="case-slot" data-case-slot="${i}">
-                  <div class="real-case-mockup" data-shell-model="${p.shellModel}">
+                  <div class="real-case-mockup" data-shell-model="16-pro">
                     <div class="real-case-back">
-                      <img class="real-case-art" src="${esc(p.caseImg)}" style="object-position:${esc(p.objPos)}" alt="POPOMO Case ${i + 1}" draggable="false" />
+                      <img class="real-case-art" src="${esc(p)}" alt="POPOMO Case ${i + 1}" draggable="false" />
                     </div>
-                    <img class="real-case-frame" src="${esc(p.shellImg)}" alt="" aria-hidden="true" draggable="false" />
+                    <img class="real-case-frame" src="${esc(shellIphone16Pro)}" alt="" aria-hidden="true" draggable="false" />
                   </div>
                 </div>`,
               ).join('')}
             </div>
             <button type="button" class="stage-arrow next" data-action="next-case" aria-label="Next">›</button>
             <div class="carousel-dots" data-el="carouselDots">
-              ${CASE_PAIRS.map((_, i) => `<button type="button" class="c-dot" data-case-dot="${i}" aria-label="Slide ${i + 1}"></button>`).join('')}
+              ${HOME_CASES.map((_, i) => `<button type="button" class="c-dot" data-case-dot="${i}" aria-label="Slide ${i + 1}"></button>`).join('')}
             </div>
           </div>
         </div>
@@ -554,11 +519,9 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
   const btnZh = q<HTMLButtonElement>('btnZh');
   const warningSlot = q<HTMLDivElement>('warningSlot');
 
+  const posterKicker = q<HTMLElement>('posterKicker');
+  const posterIntro = q<HTMLElement>('posterIntro');
   const posterHeadline = q<HTMLHeadingElement>('posterHeadline');
-  const polaroidCard = q<HTMLDivElement>('polaroidCard');
-  const polaroidImg = q<HTMLImageElement>('polaroidImg');
-  const polaroidCap = q<HTMLDivElement>('polaroidCap');
-  const polaroidBadge = q<HTMLDivElement>('polaroidBadge');
 
   const printingPanel = root.querySelector<HTMLDivElement>('[data-view-panel="printing"]')!;
   const printHeadline = q<HTMLHeadingElement>('printHeadline');
@@ -667,42 +630,16 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
   root.addEventListener('error', onImageError, true);
 
   // ================= CAROUSEL LOGIC (4.5s auto, 15s touch pause) =================
-  function renderStage(animatePolaroid = false) {
-    const n = CASE_PAIRS.length;
-    CASE_PAIRS.forEach((_, i) => {
+  function renderStage() {
+    const n = HOME_CASES.length;
+    HOME_CASES.forEach((_, i) => {
       const slot = root.querySelector<HTMLElement>(`[data-case-slot="${i}"]`);
       const dot = root.querySelector<HTMLElement>(`[data-case-dot="${i}"]`);
       let d = (i - activeIdx + n) % n;
       if (d > n / 2) d -= n;
-      if (slot) {
-        slot.className = 'case-slot';
-        if (d === 0) slot.classList.add('center');
-        else if (d === -1) slot.classList.add('left');
-        else if (d === 1) slot.classList.add('right');
-        else slot.classList.add('hidden');
-      }
+      if (slot) slot.className = 'case-slot ' + ['far-left', 'left', 'center', 'right', 'far-right'][d + 2];
       dot?.classList.toggle('active', i === activeIdx);
     });
-
-    const pair = CASE_PAIRS[activeIdx];
-    const applyPair = () => {
-      polaroidImg.src = pair.beforeImg;
-      polaroidImg.style.objectPosition = pair.objPos;
-      polaroidCap.textContent = language === 'zh-CN' ? pair.zhCap : pair.enCap;
-    };
-
-    clearTimeout(polaroidSwapTimer);
-    if (animatePolaroid) {
-      polaroidCard.classList.add('swapping');
-      polaroidSwapTimer = setTimeout(() => {
-        if (disposed) return;
-        applyPair();
-        polaroidCard.classList.remove('swapping');
-      }, 160);
-    } else {
-      polaroidCard.classList.remove('swapping');
-      applyPair();
-    }
   }
 
   function stopAutoCarousel() {
@@ -715,8 +652,8 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     if (disposed) return;
     autoTimer = setInterval(() => {
       if (!disposed && currentView === 'home') {
-        activeIdx = (activeIdx + 1) % CASE_PAIRS.length;
-        renderStage(true);
+        activeIdx = (activeIdx + 1) % HOME_CASES.length;
+        renderStage();
       }
     }, 4500);
   }
@@ -729,8 +666,8 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
   }
 
   function selectCase(idx: number, userTriggered = false) {
-    activeIdx = ((idx % CASE_PAIRS.length) + CASE_PAIRS.length) % CASE_PAIRS.length;
-    renderStage(true);
+    activeIdx = ((idx % HOME_CASES.length) + HOME_CASES.length) % HOME_CASES.length;
+    renderStage();
     clearTimeout(qrPulseTimer);
     qrFrame.classList.add('pulse');
     qrPulseTimer = setTimeout(() => qrFrame.classList.remove('pulse'), 320);
@@ -882,7 +819,7 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     }
   }
 
-  function setKioskView(next: KioskView, manual = false) {
+  function changeView(next: KioskView, manual = false) {
     const prev = currentView;
     currentView = next;
     if (manual) userSelectedView = true;
@@ -890,6 +827,12 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     if (prev === 'printing' && next !== 'printing') {
       stopLiveCameraStream();
     }
+    if (prev === 'orders' && next !== 'orders') stopQueueAutoScroll();
+    return prev;
+  }
+
+  function setKioskView(next: KioskView, manual = false) {
+    const prev = changeView(next, manual);
     render();
     if (next === 'printing' && showLivePreview) {
       void startLiveCameraStream();
@@ -897,8 +840,6 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     if (next === 'orders') {
       if (prev !== 'orders') queueScrollViewport.scrollTop = 0;
       startQueueAutoScroll();
-    } else {
-      stopQueueAutoScroll();
     }
   }
 
@@ -1124,11 +1065,21 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
       return st === 'completed' || st === 'delivered';
     }).slice(0, 4);
 
+    // Only a complete, idle snapshot can end a job. A partial read must not dismiss the queue.
+    if (activePrintOrder || readyOrder || processStage || queuedOrders.length || attentionOrders.length) {
+      hadJobs = true;
+    } else if (hadJobs && !view.loading && !view.error && data?.printAvailable && data.printStatus === null
+        && data.ordersAvailable && !data.ordersRejected) {
+      hadJobs = false;
+      userSelectedView = false;
+      if (currentView !== 'home') changeView('home');
+    }
+
     // Auto-switch to printing view when a new print stage starts unless the user explicitly navigated
     const activeStageKey = processStage ? `${data?.currentOrder?.tradeNo || ''}:${processStage}` : null;
     if (activeStageKey !== lastAutoStage) {
       if (activeStageKey && !userSelectedView) {
-        currentView = 'printing';
+        changeView('printing');
       }
       lastAutoStage = activeStageKey;
     }
@@ -1203,11 +1154,13 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     });
 
     // 3. VIEW 1: Home Poster copy
+    posterKicker.textContent = language === 'zh-CN' ? '✦ 你的想象，你的专属手机壳。' : '✦ YOUR IMAGINATION. YOUR CASE.';
     posterHeadline.innerHTML = language === 'zh-CN'
-      ? '印出你的<span class="line2"><em class="zh-em">专属手机壳</em><span class="min-tag">3分钟取</span></span>'
-      : 'MAKE IT<span class="line2"><em class="en-em">yours.</em><span class="min-tag">IN 3 MIN</span></span>';
-    polaroidBadge.textContent = '✦ AI →';
-    polaroidCap.textContent = language === 'zh-CN' ? CASE_PAIRS[activeIdx].zhCap : CASE_PAIRS[activeIdx].enCap;
+      ? '一点点想象，<br>做出<em>独一无二</em>的壳。'
+      : 'A little imagination.<br>A case like <em>no other.</em>';
+    posterIntro.textContent = language === 'zh-CN'
+      ? '把喜欢的照片、萌宠写真和日常瞬间，做成清透亮面的专属手机壳。'
+      : 'Turn your favorite photos, pets, and everyday moments into a glossy custom phone case.';
 
     // 4. VIEW 2: Live Printing
     const hasActivePrintJob = Boolean(activePrintOrder || readyOrder || processStage !== null);
@@ -1822,7 +1775,7 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
         url.searchParams.set('lang', language);
         history.replaceState(history.state, '', url);
         render();
-        renderStage(false);
+        renderStage();
       }
       return;
     }
@@ -1997,7 +1950,7 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
   window.addEventListener('pagehide', suspend);
   window.addEventListener('pageshow', pageShown);
 
-  renderStage(false);
+  renderStage();
   start();
   startAutoCarousel();
   if (currentView === 'orders') startQueueAutoScroll();
@@ -2012,7 +1965,6 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
       stopQueueAutoScroll();
       resizeObserver?.disconnect();
       window.removeEventListener('resize', fitViewport);
-      clearTimeout(polaroidSwapTimer);
       clearTimeout(qrPulseTimer);
       if (hasCameraProbe) {
         navigator.mediaDevices?.removeEventListener?.('devicechange', onMediaDeviceChange);
