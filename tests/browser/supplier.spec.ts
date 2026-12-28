@@ -303,3 +303,41 @@ test('V6 guides and order sheet remain read-only, live and keyboard accessible',
   const calls=await page.evaluate(()=>(window as any).__hostTest.calls as string[]);
   expect(calls.filter(x=>/^(save_|start_|select_order_payment|create_order)/.test(x))).toEqual([]);
 });
+
+test('a verified empty snapshot after printing restores the storefront, without interrupting pickup or manual browsing',async({page})=>{
+  await mockHost(page);
+  await page.goto('/?lang=en-US');
+  const panel=page.locator('.view-panel.active');
+  await expect(page.locator('.qr')).toBeVisible();
+  await expect(panel.locator('[data-case-slot]')).toHaveCount(5);
+  const printing=fixture('printing').get_print_order;
+  const done=fixture('delivered').get_print_order;
+  const waiting=(fixture('queue').get_order_list as unknown[])[1];
+  const update=async(current:unknown,orders:unknown)=>{
+    await page.evaluate(({current,orders})=>{
+      const host=(window as any).__hostTest;
+      Object.assign(host.data,{get_print_order:current,get_order_list:orders});
+      host.emit('order_info_changed',{});
+    },{current,orders});
+  };
+  await update(printing,[printing]);
+  await expect(panel).toHaveAttribute('data-view-panel','printing');
+  await update(done,[done]);
+  await expect(panel).toContainText('ready!');
+  const count=page.locator('[data-el=footOrdersBtn]');
+  await update(null,[waiting,done]);
+  await expect(count).toHaveText('Orders (2)');
+  await expect(panel).toHaveAttribute('data-view-panel','printing');
+  await page.locator('[data-el=footOrdersBtn]').click();
+  await update(null,[null]);
+  await expect(count).toHaveText('Orders (1)');
+  await expect(panel).toHaveAttribute('data-view-panel','orders');
+  await update(null,[done]);
+  await expect(panel).toHaveAttribute('data-view-panel','home');
+  await expect(panel).toContainText('A little imagination.');
+  await expect(page.locator('.qr')).toBeVisible();
+  await page.locator('[data-el=footOrdersBtn]').click();
+  await update(null,[]);
+  await expect(count).toHaveText('Orders (0)');
+  await expect(panel).toHaveAttribute('data-view-panel','orders');
+});
