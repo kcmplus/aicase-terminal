@@ -312,7 +312,7 @@ test('a verified empty snapshot after printing restores the storefront, without 
   await expect(panel.locator('[data-case-slot]')).toHaveCount(5);
   const printing=fixture('printing').get_print_order;
   const done=fixture('delivered').get_print_order;
-  const waiting=(fixture('queue').get_order_list as unknown[])[1];
+  const pending=(fixture('queue').get_order_list as unknown[])[1];
   const update=async(current:unknown,orders:unknown)=>{
     await page.evaluate(({current,orders})=>{
       const host=(window as any).__hostTest;
@@ -325,10 +325,15 @@ test('a verified empty snapshot after printing restores the storefront, without 
   await update(done,[done]);
   await expect(panel).toContainText('ready!');
   const count=page.locator('[data-el=footOrdersBtn]');
-  await update(null,[waiting,done]);
-  await expect(count).toHaveText('Orders (2)');
+  await expect(page.locator('[data-el=ribbonTrack]')).toContainText('READY FOR PICKUP');
+  await expect(page.locator('[data-el=statusText]')).toContainText('Pick up');
+  await update(null,[pending,done]);
+  await expect(page.locator('[data-el=printIdleOrdersBtn]')).toHaveText('View Queue (0)');
+  await expect(count).toHaveText('Orders (0)');
   await expect(panel).toHaveAttribute('data-view-panel','printing');
   await page.locator('[data-el=footOrdersBtn]').click();
+  await expect(count).toHaveText('Orders (2)');
+  await expect(panel.locator('.upnext-badge.confirm')).toHaveCount(1);
   await update(null,[null]);
   await expect(count).toHaveText('Orders (1)');
   await expect(panel).toHaveAttribute('data-view-panel','orders');
@@ -340,4 +345,73 @@ test('a verified empty snapshot after printing restores the storefront, without 
   await update(null,[]);
   await expect(count).toHaveText('Orders (0)');
   await expect(panel).toHaveAttribute('data-view-panel','orders');
+});
+
+test('current pickup opens on load, stays distinct from history and respects manual navigation',async({page})=>{
+  await mockHost(page);
+  const done={...fixture('delivered').get_print_order as object,trade_no:'ORDER-120001'};
+  await page.addInitScript(order=>{
+    Object.assign((window as any).__hostTest.data,{get_print_order:order,get_order_list:[order]});
+  },done);
+  await page.goto('/?lang=zh-CN');
+  const panel=page.locator('.view-panel.active');
+  await expect(panel).toHaveAttribute('data-view-panel','printing');
+  await expect(panel).toContainText('已出货请取件');
+  await expect(panel).toContainText('#120001');
+  await expect(page.locator('[data-el=ribbonTrack]')).toContainText('已出货 #120001');
+  await expect(page.locator('[data-el=statusText]')).toContainText('请取件 #120001');
+  await page.locator('[data-el=backPill]').click();
+  await page.evaluate(()=>{
+    const host=(window as any).__hostTest;
+    host.data.get_print_order={...host.data.get_print_order,trade_no:'ORDER-340001'};
+    host.emit('order_info_changed',{});
+  });
+  await expect(page.locator('[data-el=statusText]')).toContainText('#340001');
+  await expect(panel).toHaveAttribute('data-view-panel','home');
+});
+
+test('printing counts only waiting orders and queue details retain six-character codes and confirmations',async({page})=>{
+  await mockHost(page);
+  const data=fixture('printing');
+  const orders=data.get_order_list as Record<string,unknown>[];
+  orders[0].trade_no='ORDER-120001';
+  orders[2].trade_no='ORDER-340001';
+  await page.addInitScript(rows=>{
+    Object.assign((window as any).__hostTest.data,{get_print_order:rows[0],get_order_list:rows});
+  },orders);
+  await page.goto('/?lang=en-US');
+  const panel=page.locator('.view-panel.active');
+  await expect(panel).toContainText('#120001');
+  await expect(panel.locator('[data-el=telQueueVal]')).toHaveText('3 in Queue');
+  const button=page.locator('[data-el=footOrdersBtn]');
+  await expect(button).toHaveText('Orders (3)');
+  await button.click();
+  await expect(panel.locator('.upnext-badge.confirm')).toHaveCount(1);
+  await expect(panel).toContainText('#340001');
+  await expect(panel).toContainText('#120001');
+  await expect(button).toHaveText('Orders (6)');
+});
+
+test('mobile printing guidance keeps offline QR, paused help and locked station distinct',async({page})=>{
+  await mockHost(page);
+  await page.addInitScript(data=>Object.assign((window as any).__hostTest.data,data),fixture('offline'));
+  await page.goto('/?lang=zh-CN');
+  await expect(page.locator('.qr')).toBeVisible();
+  await expect(page.locator('.qr-dock')).toContainText('设备离线');
+  await expect(page.locator('.qr-dock')).not.toContainText(/马上做壳|3分钟/);
+  await page.locator('[data-action=open-help]').click();
+  await expect(page.locator('.help-steps')).toContainText('立即打印');
+  await expect(page.locator('.help-steps')).not.toContainText('自动开印');
+  await page.keyboard.press('Escape');
+  const update=async(data:Record<string,unknown>)=>page.evaluate(next=>{
+    const host=(window as any).__hostTest;
+    Object.assign(host.data,next);
+    host.emit('order_info_changed',{});
+  },data);
+  await update(fixture('print_failed'));
+  await expect(page.locator('[data-el=ribbonTrack]')).toContainText('请联系现场工作人员');
+  await expect(page.locator('.qr-dock')).toContainText('打印暂停');
+  await update(fixture('locked'));
+  await expect(page.locator('.qr-dock')).toContainText('已锁定');
+  await expect(page.locator('.qr')).toHaveCount(0);
 });

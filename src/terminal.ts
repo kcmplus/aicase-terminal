@@ -228,10 +228,7 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
   }
 
   function shortOrderCode(order: QueueOrder | null | undefined): string {
-    if (!order?.tradeNo) return '#----';
-    const raw = order.tradeNo.trim();
-    const cleaned = (raw.length > 4 ? raw.slice(-4) : raw).replace(/^-+/, '');
-    return '#' + (cleaned || raw);
+    return '#' + (order?.tradeNo.trim().slice(-6) || '------');
   }
 
   function modelName(order: QueueOrder | null | undefined): string {
@@ -340,7 +337,7 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
         <div class="print-idle-card" data-el="printIdleCard">
           <div class="print-idle-badge" data-el="printIdleBadge">STATION IDLE</div>
           <h2 class="print-idle-title" data-el="printIdleTitle">No active print job</h2>
-          <p class="print-idle-desc" data-el="printIdleDesc">Scan the QR code below to design your case and print right away.</p>
+          <p class="print-idle-desc" data-el="printIdleDesc">Open your order on your phone to check its status.</p>
           <div class="print-idle-actions">
             <button type="button" class="idle-action-btn primary" data-action="go-home" data-el="printIdleHomeBtn">Browse Styles</button>
             <button type="button" class="idle-action-btn" data-action="go-orders" data-el="printIdleOrdersBtn">View Queue</button>
@@ -349,8 +346,8 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
 
         <div class="print-stage" data-el="printStage">
           <div class="bg-giant-type" aria-hidden="true">
-            <div class="bg-word solid" style="font-size:224px;">PRINTING</div>
-            <div class="bg-word outline" style="font-size:224px;">UV LIVE</div>
+            <div class="bg-word solid" data-el="printBackdrop" style="font-size:224px;">PRINTING</div>
+            <div class="bg-word outline" data-el="printBackdropNote" style="font-size:224px;">UV LIVE</div>
           </div>
           <div class="hero-disc" style="width:540px;height:540px;"></div>
 
@@ -946,10 +943,10 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
         ),
       },
       {
-        title: say('Confirm arrival & print (~3 min)', '到场确认开印（约 3 分钟）'),
+        title: say('Tap “Print now” on your phone', '手机订单页点「立即打印」'),
         desc: say(
-          'Paid orders confirm arrival on your phone without paying again; printing starts automatically in ~3 min.',
-          '已付款无需重复支付，在手机点确认到场即自动开印。',
+          'After payment, open your order at this station and tap “Print now”. You won’t be charged again.',
+          '付款后到设备前，在手机订单页点「立即打印」，无需重复付款。',
         ),
       },
       {
@@ -1005,8 +1002,8 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
       {
         q: say('Already paid on your phone?', '已在手机付过款？'),
         a: say(
-          'Scan the QR code to open your mobile order page and tap to confirm arrival—no need to pay again or operate this screen.',
-          '扫码进入手机订单页确认到场即可排队打印，无需重复付款。',
+          'Scan to open your order. Confirm the station and send the order if prompted, then tap “Print now”. No extra payment.',
+          '扫码打开手机订单，按提示确认设备并推单，再点「立即打印」，无需重复付款。',
         ),
       },
       {
@@ -1058,7 +1055,8 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     const attentionOrders = groups.attention.filter(
       o => o.tradeNo !== activePrintOrder?.tradeNo && o.tradeNo !== readyOrder?.tradeNo,
     );
-    const queuedOrders = [...groups.waiting, ...groups.confirmation];
+    const waitingCount = groups.waiting.length;
+    const queuedCount = waitingCount + groups.confirmation.length;
     const recentOrders = groups.all.filter(o => {
       const st = queueState(o);
       if (readyOrder && o.tradeNo === readyOrder.tradeNo) return false;
@@ -1066,7 +1064,7 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     }).slice(0, 4);
 
     // Only a complete, idle snapshot can end a job. A partial read must not dismiss the queue.
-    if (activePrintOrder || readyOrder || processStage || queuedOrders.length || attentionOrders.length) {
+    if (activePrintOrder || readyOrder || processStage || queuedCount || attentionOrders.length) {
       hadJobs = true;
     } else if (hadJobs && !view.loading && !view.error && data?.printAvailable && data.printStatus === null
         && data.ordersAvailable && !data.ordersRejected) {
@@ -1076,7 +1074,8 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     }
 
     // Auto-switch to printing view when a new print stage starts unless the user explicitly navigated
-    const activeStageKey = processStage ? `${data?.currentOrder?.tradeNo || ''}:${processStage}` : null;
+    const stage = readyOrder ? 'pickup' : processStage;
+    const activeStageKey = stage ? `${data?.currentOrder?.tradeNo || ''}:${stage}` : null;
     if (activeStageKey !== lastAutoStage) {
       if (activeStageKey && !userSelectedView) {
         changeView('printing');
@@ -1101,7 +1100,7 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     const activeCount =
       (readyOrder ? 1 : 0) +
       (activePrintOrder && activePrintOrder.tradeNo !== readyOrder?.tradeNo ? 1 : 0) +
-      queuedOrders.length +
+      queuedCount +
       attentionOrders.length;
     const displayOrdersCount = data?.ordersAvailable ? Math.max(activeCount, data.ordersTotal) : activeCount;
 
@@ -1164,7 +1163,7 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
 
     // 4. VIEW 2: Live Printing
     const hasActivePrintJob = Boolean(activePrintOrder || readyOrder || processStage !== null);
-    const printOrder = activePrintOrder || readyOrder || null;
+    const printOrder = readyOrder || activePrintOrder;
     const printCode = printOrder ? shortOrderCode(printOrder) : '';
     const printModel = printOrder ? modelName(printOrder) : '';
     const pStatus = hasActivePrintJob
@@ -1191,12 +1190,7 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
         ? 100
         : 0;
 
-    const knownProgress: number | null =
-      data?.progress !== null && data?.progress !== undefined
-        ? data.progress
-        : pStatus === 'deliver_success'
-        ? 100
-        : null;
+    const knownProgress = readyOrder ? 100 : data?.progress ?? null;
 
     printIdleCard.classList.toggle('is-hidden', hasActivePrintJob);
     printStage.classList.toggle('is-hidden', !hasActivePrintJob);
@@ -1204,23 +1198,25 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     stepperPanel.classList.toggle('is-hidden', !hasActivePrintJob);
     printingPanel.classList.toggle('printing-failed', isFailed);
     printStage.classList.toggle('printing-failed', isFailed);
+    q('printBackdrop').textContent = readyOrder ? 'READY' : isFailed ? 'PAUSED' : 'PRINTING';
+    q('printBackdropNote').textContent = readyOrder ? 'PICKUP' : isFailed ? 'HELP' : 'UV LIVE';
 
     if (!hasActivePrintJob) {
       if (showLivePreview) stopLiveCameraStream();
       printHeadline.innerHTML = language === 'zh-CN'
         ? '打印<em class="zh-em">现场实况</em>'
         : 'PRINT <em class="en-em">station.</em>';
-      printIdleBadge.textContent = queuedOrders.length > 0
-        ? (language === 'zh-CN' ? `排队中 ${queuedOrders.length} 单` : `${queuedOrders.length} IN QUEUE`)
+      printIdleBadge.textContent = waitingCount > 0
+        ? (language === 'zh-CN' ? `排队中 ${waitingCount} 单` : `${waitingCount} IN QUEUE`)
         : say('STATION IDLE', '设备空闲中');
       printIdleTitle.textContent = say('No active print job', '当前暂无打印任务');
-      printIdleDesc.textContent = queuedOrders.length > 0
-        ? say('Orders are waiting in queue. Confirm arrival on your phone or view the queue.', '当前有订单正在排队，请在手机端确认到场或查看订单队列。')
-        : say('Scan the QR code below to design your case and print right away.', '扫描下方二维码即可定制专属手机壳，现场 3 分钟打印。');
+      printIdleDesc.textContent = waitingCount > 0
+        ? say('Open the queue to check your order.', '请打开订单队列查看排队进度。')
+        : say('Open your order on your phone to check its status.', '请在手机订单页查看订单状态。');
       printIdleHomeBtn.textContent = say('Browse Styles', '浏览案例样式');
       printIdleOrdersBtn.textContent = language === 'zh-CN'
-        ? `查看订单队列 (${queuedOrders.length})`
-        : `View Queue (${queuedOrders.length})`;
+        ? `查看订单队列 (${waitingCount})`
+        : `View Queue (${waitingCount})`;
     } else {
       const line2Html = printCode || printModel
         ? `<span class="line2">${printCode ? `<em class="en-em">${esc(printCode)}</em>` : ''}${printModel ? `<span class="model-tag">${esc(printModel)}</span>` : ''}</span>`
@@ -1231,7 +1227,7 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
           : `PRINT PAUSED${line2Html}`;
       } else if (pStatus === 'deliver_success') {
         printHeadline.innerHTML = language === 'zh-CN'
-          ? `打印<em class="zh-em">已完成</em>${line2Html}`
+          ? `已出货<em class="zh-em">请取件</em>${line2Html}`
           : `CASE <em class="en-em">ready!</em>${line2Html}`;
       } else {
         printHeadline.innerHTML = language === 'zh-CN'
@@ -1251,8 +1247,8 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     telFinishVal.textContent = say('Matte HD UV', '磨砂防刮 UV');
     telQueueLbl.textContent = say('Up Next', '排队状态');
     telQueueVal.textContent = language === 'zh-CN'
-      ? `后方 ${queuedOrders.length} 单等待`
-      : `${queuedOrders.length} in Queue`;
+      ? `后方 ${waitingCount} 单等待`
+      : `${waitingCount} in Queue`;
 
     progTop.textContent = isFailed ? say('PAUSED', '已暂停') : say('PROGRESS', '打印进度');
     progNum.textContent = knownProgress !== null ? `${knownProgress}%` : '--';
@@ -1496,7 +1492,7 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
         ? `排队 #${idx + 1}`
         : `QUEUE #${idx + 1}`;
       const subText = kind === 'confirmation'
-        ? say('Confirm arrival on phone to enter queue', '请在手机端确认到场后开始排队')
+        ? say('Tap “Print now” in your mobile order', '请在手机订单页点「立即打印」')
         : isFirstWaiting
         ? say('Paid · Up next to print', '已确认 · 下一单即将开印')
         : say('Paid · Waiting in print queue', '已确认 · 排队等待打印');
@@ -1515,12 +1511,12 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
 
     const nextUpnextHtml = ordersUnavailable
       ? `<div class="queue-empty-box is-unavailable" style="grid-column:1 / -1;">${say('Order list temporarily unavailable · Check your order on your phone', '订单列表暂不可读 · 请在手机订单页查看')}</div>`
-      : queuedOrders.length
+      : queuedCount
       ? [
           ...groups.waiting.map((item, idx) => renderQueueCard(item, idx, 'waiting')),
           ...groups.confirmation.map((item, idx) => renderQueueCard(item, idx, 'confirmation')),
         ].join('')
-      : `<div class="queue-empty-box" style="grid-column:1 / -1;">${say('No waiting orders · Scan below to print right away!', '当前无人排队 · 扫码下单立即开印！')}</div>`;
+      : `<div class="queue-empty-box" style="grid-column:1 / -1;">${say('No orders in the queue', '当前无人排队')}</div>`;
 
     if (nextUpnextHtml !== lastUpnextHtml) {
       upnextGridHost.innerHTML = nextUpnextHtml;
@@ -1558,25 +1554,27 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     }
 
     // 6. Shared Bottom Dock (Cream Ribbon + Teal QR Dock + Pink Footer)
-    const printingRibbonEn = !hasActivePrintJob
-      ? '<span>✦ STATION IDLE · READY TO PRINT</span><span>✦ PRINTED IN 3 MIN</span><span>✦ FREE AI CREDITS</span><span>✦ NO APP NEEDED</span>'
+    const code = esc(printCode);
+    const printingRibbon = readyOrder
+      ? say(`<span>✦ READY FOR PICKUP ${code}</span><span>✦ COLLECT FROM THE SLOT BELOW</span>`,
+            `<span>✦ 已出货 ${code}</span><span>✦ 请到屏幕下方取货口取件</span>`)
       : isFailed
-      ? `<span>✦ PRINT PAUSED ${esc(printCode)}</span><span>✦ STAFF ASSISTING</span><span>✦ THANK YOU FOR WAITING</span><span>✦ POPOMO STATION</span>`
-      : `<span>✦ NOW PRINTING ${esc(printCode)}</span><span>✦ WANT YOURS NEXT?</span><span>✦ FREE AI CREDITS</span><span>✦ 3 MIN PRINT</span>`;
-    const printingRibbonZh = !hasActivePrintJob
-      ? '<span>✦ 设备空闲 · 扫码即印</span><span>✦ 现场 3 分钟打印</span><span>✦ 登录领免费 AI</span><span>✦ 免下载 App</span>'
-      : isFailed
-      ? `<span>✦ 打印暂停 ${esc(printCode)}</span><span>✦ 工作人员处理中</span><span>✦ 感谢您的耐心等待</span><span>✦ POPOMO 定制站</span>`
-      : `<span>✦ 正在打印 ${esc(printCode)}</span><span>✦ 下一单扫码直印</span><span>✦ 登录领免费 AI</span><span>✦ 3分钟出壳</span>`;
+      ? say(`<span>✦ PRINT PAUSED ${code}</span><span>✦ PLEASE CONTACT STAFF</span>`,
+            `<span>✦ 打印暂停 ${code}</span><span>✦ 请联系现场工作人员</span>`)
+      : hasActivePrintJob
+      ? say(`<span>✦ NOW PRINTING ${code}</span><span>✦ CHECK PROGRESS ON YOUR PHONE</span>`,
+            `<span>✦ 正在打印 ${code}</span><span>✦ 手机订单页可查看进度</span>`)
+      : say('<span>✦ NO ACTIVE PRINT JOB</span><span>✦ CHECK YOUR ORDER ON YOUR PHONE</span>',
+            '<span>✦ 当前暂无打印任务</span><span>✦ 请在手机订单页查看进度</span>');
     const ribbonMap: Record<KioskView, string> = language === 'zh-CN'
       ? {
           home: '<span>✦ 磨砂防刮 UV 喷印</span><span>✦ 原图直传或 AI 创作</span><span>✦ 赠同款壁纸</span><span>✦ 适配多款主流机型</span>',
-          printing: printingRibbonZh,
+          printing: printingRibbon,
           orders: '<span>✦ 本机实时队列</span><span>✦ 磨砂防刮 UV 喷印</span><span>✦ 赠同款壁纸</span><span>✦ 出货下方取货口亮灯</span>',
         }
       : {
           home: '<span>✦ MATTE HD UV PRINT</span><span>✦ PHOTO OR AI STUDIO</span><span>✦ FREE WALLPAPER</span><span>✦ MULTI-MODEL SUPPORT</span>',
-          printing: printingRibbonEn,
+          printing: printingRibbon,
           orders: '<span>✦ LIVE STATION QUEUE</span><span>✦ MATTE HD UV PRINT</span><span>✦ FREE WALLPAPER</span><span>✦ LIT PICKUP SLOT BELOW</span>',
         };
     ribbonTrack.innerHTML = ribbonMap[currentView];
@@ -1612,13 +1610,13 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     const qrCopyMap: Record<KioskView, {heading: string; flow: string; note: string}> = language === 'zh-CN'
       ? {
           home: {
-            heading: '手机扫码 · 马上做壳',
-            flow: '<svg width="24" height="24"><use href="#popomo-ic-cam"/></svg><span>扫码体验</span><span class="sep">→</span><span>领免费 AI 次数</span><span class="sep">→</span><span>3分钟取壳</span>',
+            heading: '手机扫码定制',
+            flow: '<svg width="24" height="24"><use href="#popomo-ic-cam"/></svg><span>扫码体验</span><span class="sep">→</span><span>领免费 AI 次数</span><span class="sep">→</span><span>手机确认开印</span>',
             note: '浏览器直接体验 · 一键登录即送免费 AI 次数',
           },
           printing: {
             heading: '也想做一款？马上扫码',
-            flow: '<svg width="24" height="24"><use href="#popomo-ic-cam"/></svg><span>扫码体验</span><span class="sep">→</span><span>领免费 AI 次数</span><span class="sep">→</span><span>排队直印</span>',
+            flow: '<svg width="24" height="24"><use href="#popomo-ic-cam"/></svg><span>扫码体验</span><span class="sep">→</span><span>领免费 AI 次数</span><span class="sep">→</span><span>手机确认开印</span>',
             note: '浏览器直接体验 · 一键登录即送免费 AI 次数',
           },
           orders: {
@@ -1630,12 +1628,12 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
       : {
           home: {
             heading: 'Scan with Camera',
-            flow: '<svg width="24" height="24"><use href="#popomo-ic-cam"/></svg><span>Scan</span><span class="sep">→</span><span>Claim Free AI</span><span class="sep">→</span><span>Print in 3 Min</span>',
+            flow: '<svg width="24" height="24"><use href="#popomo-ic-cam"/></svg><span>Scan</span><span class="sep">→</span><span>Claim Free AI</span><span class="sep">→</span><span>Tap Print now</span>',
             note: 'Instant web preview · Sign in for free AI credits',
           },
           printing: {
             heading: 'Want yours Next?',
-            flow: '<svg width="24" height="24"><use href="#popomo-ic-cam"/></svg><span>Scan</span><span class="sep">→</span><span>Claim Free AI</span><span class="sep">→</span><span>Print Next</span>',
+            flow: '<svg width="24" height="24"><use href="#popomo-ic-cam"/></svg><span>Scan</span><span class="sep">→</span><span>Claim Free AI</span><span class="sep">→</span><span>Tap Print now</span>',
             note: 'Instant web preview · Sign in for free AI credits',
           },
           orders: {
@@ -1646,6 +1644,12 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
         };
 
     const copy = qrCopyMap[currentView];
+    const printingPaused = hasDisconnectedDevice || warnKind === 'offline' || isFailed;
+    const hideFlow = qrUnavailable || printingPaused;
+    flowStrip.classList.toggle('is-hidden', hideFlow);
+    flowStrip.hidden = hideFlow;
+    flowStrip.innerHTML = hideFlow ? '' : copy.flow;
+    trustRow.hidden = qrUnavailable;
     if (reason) {
       qrHeading.textContent = reason === 'loading'
         ? say('Preparing Station…', '正在准备设备…')
@@ -1658,18 +1662,15 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
         : reason === 'host-missing'
         ? say('Waiting for Terminal', '等待终端连接')
         : say('Station Unavailable', '设备暂不可用');
-      flowStrip.classList.add('is-hidden');
-      flowStrip.hidden = true;
-      flowStrip.innerHTML = '';
       h5Note.textContent = reasonMessage(reason, data);
-      trustRow.hidden = true;
+    } else if (printingPaused) {
+      qrHeading.textContent = say('Scan to design or check orders', '扫码设计或查单');
+      h5Note.textContent = isFailed
+        ? say('Printing paused. Please contact staff.', '打印暂停，请联系现场工作人员。')
+        : say('Station offline. Please wait before printing.', '设备离线，请等待连接恢复后再打印。');
     } else {
       qrHeading.textContent = copy.heading;
-      flowStrip.classList.remove('is-hidden');
-      flowStrip.hidden = false;
-      flowStrip.innerHTML = copy.flow;
       h5Note.textContent = copy.note;
-      trustRow.hidden = false;
     }
     trustNoApp.textContent = say('No App Needed', '免下载 App');
 
@@ -1700,6 +1701,8 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
       ? say('Offline', '设备离线')
       : data.stockAvailable && data.stockCount === 0
       ? say('Empty', '库存为空')
+      : readyOrder
+      ? say(`Pick up ${printCode}`, `请取件 ${printCode}`)
       : activePrintOrder
       ? (language === 'zh-CN' ? `打印中 ${printCode}` : `Printing ${printCode}`)
       : say('Ready', '设备在线');
@@ -1708,9 +1711,10 @@ export function mountTerminal(root: HTMLDivElement, options: TerminalOptions = {
     footPrintingBtn.textContent = say('Printing', '打印进度');
     footPrintingBtn.classList.toggle('active-tab', currentView === 'printing');
     footPrintingBtn.classList.toggle('has-live-job', Boolean(activePrintOrder || processStage !== null));
-    footOrdersBtn.textContent = language === 'zh-CN' ? `订单队列 (${displayOrdersCount})` : `Orders (${displayOrdersCount})`;
+    const footerCount = currentView === 'printing' ? waitingCount : displayOrdersCount;
+    footOrdersBtn.textContent = language === 'zh-CN' ? `订单队列 (${footerCount})` : `Orders (${footerCount})`;
     footOrdersBtn.classList.toggle('active-tab', currentView === 'orders');
-    footOrdersBtn.classList.toggle('has-orders', displayOrdersCount > 0);
+    footOrdersBtn.classList.toggle('has-orders', footerCount > 0);
     footHelpBtn.textContent = say('Help', '帮助');
 
     const statusToggleBtn = root.querySelector<HTMLButtonElement>('[data-status-toggle]');

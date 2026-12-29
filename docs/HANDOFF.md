@@ -1,5 +1,13 @@
 # POPOMO 终端交接记录
 
+## 2026-12-29 · 取件与排队展示待真机复核
+
+分支 `codex/ui-review-fixes`，基于 `origin/main` 的 `2529598`。本轮修改 `src/terminal.ts` 的展示判断和双语指引。打印页只读 `groups.waiting.length` 显示排队数量。队列详情和回首页检查仍含待确认。取件只认当前单出货，不记录已领取。设备短号仍为四位。
+
+- Node 24 下 `npm test` 63 项通过，`npm run build:supplier` 通过。运行 `npm run test:supplier -- --grep 'embedded kiosk renders|a verified empty|current pickup|printing counts only|mobile printing guidance'` 5 项通过。Chrome 模拟宿主复核 1080 × 1920 和 720 × 1280，两单末四位相同可用 #120001 和 #340001 区分。
+- 全量 `npm run test:supplier` 10 通过、1 跳过、5 失败。与前序相同，仍在等待旧界面元素 `.brand`、`.device-status-notice`、`[data-device="printer"]`、`.order-counts` 和 `.current-job`。单独维护旧场景，不跳过或放宽检查。
+- 未推送、交付或部署。待供应商实机核对冷启动已出货、手动浏览、清空当前单、只剩历史单、队列与待确认分开计数及离线扫码。没有调用真实支付、推单或开印。
+
 ## 2026-12-28 · 终端首页待真机验收
 
 分支 `codex/idle-home`，对应主项目 `codex/print-experience`。仅处理 04。设备屏展示本地打包的官网首屏，素材在 `src/assets/case-*.png`，来源为主项目 `frontend/storefront/assets/plan-f/`。后续换图需同步终端再构建。03 为实物正确、队列图片偶发不符，仍须单独检查宿主的 `effect_image` 和缺图回退。
